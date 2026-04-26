@@ -1,6 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
+
+const TrackingMap = dynamic(() => import("@/components/TrackingMap"), { 
+  ssr: false,
+  loading: () => <div className="w-full h-[300px] bg-zinc-900 animate-pulse rounded-2xl flex items-center justify-center text-zinc-500">Loading map...</div>
+});
 
 interface TrackingRecord {
   id: string;
@@ -14,12 +20,15 @@ interface TrackingRecord {
 export default function AdminPanel() {
   const [records, setRecords] = useState<TrackingRecord[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [activeMapId, setActiveMapId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchRecords();
+    const interval = setInterval(fetchRecords, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchRecords = async () => {
@@ -110,13 +119,30 @@ export default function AdminPanel() {
                     </a>
                   </div>
                   <div className="h-10 w-[1px] bg-zinc-800 hidden md:block" />
-                  <div className="text-right">
-                    <p className="text-xs text-zinc-500 uppercase tracking-widest">Last Update</p>
-                    <p className="text-white text-sm">
-                      {record.location ? `${record.location.lat.toFixed(4)}, ${record.location.lng.toFixed(4)}` : 'Waiting for signal...'}
-                    </p>
+                  <div className="flex flex-col items-end gap-1">
+                    <p className="text-xs text-zinc-500 uppercase tracking-widest">Live Signal</p>
+                    {record.location ? (
+                      <button 
+                        onClick={() => setActiveMapId(activeMapId === record.id ? null : record.id)}
+                        className={`text-sm px-3 py-1 rounded-full transition-all ${activeMapId === record.id ? 'bg-blue-600 text-white' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}`}
+                      >
+                        {activeMapId === record.id ? 'Close Map' : 'View on Map'}
+                      </button>
+                    ) : (
+                      <p className="text-zinc-600 text-sm italic">No signal yet</p>
+                    )}
                   </div>
                 </div>
+
+                {activeMapId === record.id && record.location && (
+                  <div className="w-full mt-6 h-[400px] animate-in fade-in slide-in-from-top-4 duration-300">
+                    <TrackingMap 
+                      lat={record.location.lat} 
+                      lng={record.location.lng} 
+                      name={record.name} 
+                    />
+                  </div>
+                )}
               </div>
             ))
           )}
