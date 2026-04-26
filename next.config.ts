@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  allowedDevOrigins: [
+    "*.cloudshell.dev",
+    "*.googleusercontent.com"
+  ],
 };
 
 export default nextConfig;
